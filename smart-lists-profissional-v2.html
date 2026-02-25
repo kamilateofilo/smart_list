@@ -1,0 +1,309 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Lists</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #0b0b0f;
+  --card: rgba(25,25,35,0.6);
+  --border: rgba(255,255,255,0.08);
+  --text: #f1f1f1;
+  --muted: #8f8fa3;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: radial-gradient(circle at top, #14141f, #0b0b0f);
+  font-family: 'Inter', sans-serif;
+  color: var(--text);
+  padding: 30px 15px;
+}
+
+h1 {
+  font-family: 'Orbitron', sans-serif;
+  text-align: center;
+  margin-bottom: 30px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.app {
+  max-width: 700px;
+  margin: auto;
+}
+
+.new-list {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 25px;
+}
+
+input, button {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  backdrop-filter: blur(10px);
+  color: var(--text);
+}
+
+input:focus {
+  outline: none;
+  border-color: #6c63ff;
+  box-shadow: 0 0 8px #6c63ff55;
+}
+
+button {
+  cursor: pointer;
+  font-weight: 500;
+  transition: 0.3s;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 10px #6c63ff66;
+}
+
+.list {
+  background: var(--card);
+  backdrop-filter: blur(15px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 25px;
+  box-shadow: 0 0 30px rgba(0,0,0,0.6);
+  animation: fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tag {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.progress-bar {
+  height: 6px;
+  border-radius: 6px;
+  margin-top: 10px;
+  background: rgba(255,255,255,0.08);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.items {
+  margin-top: 20px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  transition: 0.3s ease;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.item:hover {
+  background: rgba(255,255,255,0.06);
+}
+
+.item-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #6c63ff;
+  cursor: pointer;
+}
+
+.item span {
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.3px;
+}
+
+.item.completed span {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+
+.add-item {
+  display: flex;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.counter {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.delete-btn {
+  background: transparent;
+  border: none;
+  color: #ff4d6d;
+  cursor: pointer;
+  margin-left: 10px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <h1>SMART LISTS</h1>
+
+  <div class="new-list">
+    <input type="text" id="listName" placeholder="Nova lista..." />
+    <input type="color" id="listColor" value="#6c63ff" />
+    <button onclick="createList()">Criar</button>
+  </div>
+
+  <div id="lists"></div>
+</div>
+
+<script>
+let lists = JSON.parse(localStorage.getItem("smartLists")) || [];
+
+function save() {
+  localStorage.setItem("smartLists", JSON.stringify(lists));
+}
+
+function createList() {
+  const name = document.getElementById("listName").value.trim();
+  const color = document.getElementById("listColor").value;
+
+  if (!name) return;
+
+  lists.push({
+    id: Date.now(),
+    name,
+    color,
+    items: []
+  });
+
+  document.getElementById("listName").value = "";
+  render();
+  save();
+}
+
+function deleteList(id) {
+  lists = lists.filter(l => l.id !== id);
+  render();
+  save();
+}
+
+function addItem(listId, input) {
+  const value = input.value.trim();
+  if (!value) return;
+
+  const list = lists.find(l => l.id === listId);
+  list.items.push({
+    id: Date.now(),
+    text: value,
+    completed: false
+  });
+
+  input.value = "";
+  render();
+  save();
+}
+
+function toggleItem(listId, itemId) {
+  const list = lists.find(l => l.id === listId);
+  const item = list.items.find(i => i.id === itemId);
+  item.completed = !item.completed;
+
+  render();
+  save();
+}
+
+function render() {
+  const container = document.getElementById("lists");
+  container.innerHTML = "";
+
+  lists.forEach(list => {
+    const total = list.items.length;
+    const done = list.items.filter(i => i.completed).length;
+    const percent = total ? (done / total) * 100 : 0;
+
+    const div = document.createElement("div");
+    div.className = "list";
+
+    div.innerHTML = `
+      <div class="list-header">
+        <div>
+          <h3>${list.name}</h3>
+          <div class="counter">${done}/${total} concluídos</div>
+        </div>
+        <div>
+          <span class="tag" style="color:${list.color}; background:${list.color}"></span>
+          <button class="delete-btn" onclick="deleteList(${list.id})">✕</button>
+        </div>
+      </div>
+
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${percent}%; background:${list.color}"></div>
+      </div>
+
+      <div class="items">
+        ${list.items.map(item => `
+          <div class="item ${item.completed ? "completed" : ""}">
+            <div class="item-left">
+              <input type="checkbox"
+                ${item.completed ? "checked" : ""}
+                onclick="toggleItem(${list.id}, ${item.id})" />
+              <span>${item.text}</span>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+
+      <div class="add-item">
+        <input type="text" placeholder="Adicionar item..."
+          onkeypress="if(event.key==='Enter') addItem(${list.id}, this)" />
+        <button onclick="addItem(${list.id}, this.previousElementSibling)">+</button>
+      </div>
+    `;
+
+    container.appendChild(div);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
